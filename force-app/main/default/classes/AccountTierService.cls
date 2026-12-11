@@ -1,45 +1,30 @@
-/**
- * Calculates the Customer Tier of an Account from its Annual Revenue.
- * Performs no SOQL or DML, so it is safe to call from before insert / before update contexts.
- */
 public with sharing class AccountTierService {
-    public static final String TIER_PLATINUM = 'Platinum';
-    public static final String TIER_GOLD = 'Gold';
-    public static final String TIER_SILVER = 'Silver';
-    public static final String TIER_BRONZE = 'Bronze';
+  public static final String TIER_STANDARD = 'Standard';
+  public static final String TIER_GOLD = 'Gold';
+  public static final String TIER_PLATINUM = 'Platinum';
 
-    private static final Decimal PLATINUM_MIN = 10000000;
-    private static final Decimal GOLD_MIN = 1000000;
-    private static final Decimal SILVER_MIN = 100000;
+  private static final Decimal GOLD_THRESHOLD = 100000;
+  private static final Decimal PLATINUM_THRESHOLD = 1000000;
 
-    /**
-     * Returns the tier for a single Annual Revenue value. A null value returns Bronze.
-     * @param annualRevenue Account Annual Revenue, may be null
-     * @return Tier name: Platinum, Gold, Silver or Bronze
-     */
-    public static String getTier(Decimal annualRevenue) {
-        if (annualRevenue == null) {
-            return TIER_BRONZE;
-        }
-        if (annualRevenue >= PLATINUM_MIN) {
-            return TIER_PLATINUM;
-        }
-        if (annualRevenue >= GOLD_MIN) {
-            return TIER_GOLD;
-        }
-        if (annualRevenue >= SILVER_MIN) {
-            return TIER_SILVER;
-        }
-        return TIER_BRONZE;
+  public static void assignTiers(List<Account> accounts) {
+    if (accounts == null || accounts.isEmpty()) {
+      return;
     }
-
-    /**
-     * Sets Customer_Tier__c on every Account in the list, in memory only.
-     * @param accounts Accounts to classify; AnnualRevenue must be populated on each record
-     */
-    public static void classifyAccounts(List<Account> accounts) {
-        for (Account acc : accounts) {
-            acc.Customer_Tier__c = getTier(acc.AnnualRevenue);
-        }
+    for (Account accountRecord : accounts) {
+      if (accountRecord == null) {
+        continue;
+      }
+      accountRecord.Priority_Tier__c = tierFor(accountRecord.AnnualRevenue);
     }
+  }
+
+  private static String tierFor(Decimal annualRevenue) {
+    if (annualRevenue == null || annualRevenue < GOLD_THRESHOLD) {
+      return TIER_STANDARD;
+    }
+    if (annualRevenue >= PLATINUM_THRESHOLD) {
+      return TIER_PLATINUM;
+    }
+    return TIER_GOLD;
+  }
 }
